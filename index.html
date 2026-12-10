@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mafia Night — Multiplayer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header><div class="mark">☾</div><div><p class="eyebrow">12-PLAYER SOCIAL DEDUCTION</p><h1>MAFIA <span>NIGHT</span></h1></div></header>
+    <section id="entry" class="panel">
+      <h2>Enter the city.</h2><p class="muted">Create a room or join friends with their room code.</p>
+      <label>Your display name<input id="name" maxlength="20" placeholder="e.g. Alex"></label>
+      <div class="actions"><button id="create" class="primary">Create a room</button></div>
+      <div class="join"><input id="roomCode" maxlength="6" placeholder="ROOM CODE"><button id="join">Join room</button></div>
+      <p id="entryError" class="error"></p>
+    </section>
+    <section id="game" class="hidden">
+      <div class="topline"><div><p class="eyebrow">YOUR ROOM</p><strong id="roomLabel">------</strong></div><div id="phase" class="phase">LOBBY</div></div>
+      <div id="invite" class="invite"></div>
+      <div id="roleCard" class="role-card hidden"><p class="eyebrow">YOUR SECRET ROLE</p><h2 id="roleName">—</h2><p id="roleHint"></p><p id="teamHint" class="muted"></p></div>
+      <div class="layout">
+        <section class="panel players"><div class="section-head"><h2>Players</h2><span id="count" class="pill">0 / 12</span></div><div id="playerList"></div><button id="start" class="primary hidden">Start game (12 players)</button></section>
+        <section class="panel action-panel"><h2 id="actionTitle">Waiting room</h2><p id="actionText" class="muted">Waiting for the host to start the game.</p><div id="targetList"></div><p id="actionMessage" class="muted"></p></section>
+      </div>
+      <section class="panel feed"><h2>Town bulletin</h2><div id="log"></div></section>
+      <div id="winner" class="winner hidden"></div>
+    </section>
+    <footer>MAFIA NIGHT · Play fair. Trust nobody.</footer>
+  </main>
+  <script src="/socket.io/socket.io.js"></script><script src="client.js"></script>
+</body></html>
