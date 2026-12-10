@@ -1,32 +1,347 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Mafia Night — Multiplayer</title>
-  <link rel="stylesheet" href="style.css">
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <meta
+        name="description"
+        content="Mafia Night - A real-time multiplayer social deduction game for 2 to 15 players."
+    >
+
+    <title>Mafia Night | Multiplayer Game</title>
+
+    <!-- Main Stylesheet -->
+    <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
-  <main class="shell">
-    <header><div class="mark">☾</div><div><p class="eyebrow">12-PLAYER SOCIAL DEDUCTION</p><h1>MAFIA <span>NIGHT</span></h1></div></header>
-    <section id="entry" class="panel">
-      <h2>Enter the city.</h2><p class="muted">Create a room or join friends with their room code.</p>
-      <label>Your display name<input id="name" maxlength="20" placeholder="e.g. Alex"></label>
-      <div class="actions"><button id="create" class="primary">Create a room</button></div>
-      <div class="join"><input id="roomCode" maxlength="6" placeholder="ROOM CODE"><button id="join">Join room</button></div>
-      <p id="entryError" class="error"></p>
-    </section>
-    <section id="game" class="hidden">
-      <div class="topline"><div><p class="eyebrow">YOUR ROOM</p><strong id="roomLabel">------</strong></div><div id="phase" class="phase">LOBBY</div></div>
-      <div id="invite" class="invite"></div>
-      <div id="roleCard" class="role-card hidden"><p class="eyebrow">YOUR SECRET ROLE</p><h2 id="roleName">—</h2><p id="roleHint"></p><p id="teamHint" class="muted"></p></div>
-      <div class="layout">
-        <section class="panel players"><div class="section-head"><h2>Players</h2><span id="count" class="pill">0 / 12</span></div><div id="playerList"></div><button id="start" class="primary hidden">Start game (12 players)</button></section>
-        <section class="panel action-panel"><h2 id="actionTitle">Waiting room</h2><p id="actionText" class="muted">Waiting for the host to start the game.</p><div id="targetList"></div><p id="actionMessage" class="muted"></p></section>
-      </div>
-      <section class="panel feed"><h2>Town bulletin</h2><div id="log"></div></section>
-      <div id="winner" class="winner hidden"></div>
-    </section>
-    <footer>MAFIA NIGHT · Play fair. Trust nobody.</footer>
-  </main>
-  <script src="/socket.io/socket.io.js"></script><script src="client.js"></script>
-</body></html>
+
+    <main class="shell">
+
+        <!-- ================================= -->
+        <!-- GAME HEADER -->
+        <!-- ================================= -->
+
+        <header>
+
+            <div class="mark">
+                ☾
+            </div>
+
+            <div>
+
+                <p class="eyebrow">
+                    2–15 PLAYER SOCIAL DEDUCTION
+                </p>
+
+                <h1>
+                    MAFIA <span>NIGHT</span>
+                </h1>
+
+            </div>
+
+        </header>
+
+
+        <!-- ================================= -->
+        <!-- CREATE OR JOIN ROOM -->
+        <!-- ================================= -->
+
+        <section id="entry" class="panel">
+
+            <h2>
+                Enter the city.
+            </h2>
+
+            <p class="muted">
+                Create your own Mafia Night room or
+                join friends using their room code.
+            </p>
+
+
+            <!-- Player Name -->
+
+            <label for="name">
+                Your display name
+            </label>
+
+            <input
+                type="text"
+                id="name"
+                maxlength="20"
+                placeholder="Enter your name"
+                autocomplete="nickname"
+            >
+
+
+            <!-- Create Room -->
+
+            <div class="actions">
+
+                <button
+                    type="button"
+                    id="create"
+                    class="primary"
+                >
+                    Create a Room
+                </button>
+
+            </div>
+
+
+            <!-- Join Existing Room -->
+
+            <div class="join">
+
+                <input
+                    type="text"
+                    id="roomCode"
+                    maxlength="6"
+                    placeholder="ROOM CODE"
+                    aria-label="Room code"
+                    autocomplete="off"
+                >
+
+                <button
+                    type="button"
+                    id="join"
+                >
+                    Join Room
+                </button>
+
+            </div>
+
+
+            <!-- Error Messages -->
+
+            <p
+                id="entryError"
+                class="error"
+                role="alert"
+            ></p>
+
+        </section>
+
+
+        <!-- ================================= -->
+        <!-- MAIN GAME SCREEN -->
+        <!-- ================================= -->
+
+        <section id="game" class="hidden">
+
+
+            <!-- Room Information -->
+
+            <div class="topline">
+
+                <div>
+
+                    <p class="eyebrow">
+                        YOUR ROOM
+                    </p>
+
+                    <strong id="roomLabel">
+                        ------
+                    </strong>
+
+                </div>
+
+
+                <!-- Current Game Phase -->
+
+                <div
+                    id="phase"
+                    class="phase"
+                >
+                    LOBBY
+                </div>
+
+            </div>
+
+
+            <!-- Invite Link -->
+
+            <div
+                id="invite"
+                class="invite"
+            ></div>
+
+
+            <!-- ================================= -->
+            <!-- SECRET ROLE CARD -->
+            <!-- ================================= -->
+
+            <div
+                id="roleCard"
+                class="role-card hidden"
+            >
+
+                <p class="eyebrow">
+                    YOUR SECRET ROLE
+                </p>
+
+                <h2 id="roleName">
+                    -
+                </h2>
+
+                <p id="roleHint"></p>
+
+                <p
+                    id="teamHint"
+                    class="muted"
+                ></p>
+
+            </div>
+
+
+            <!-- ================================= -->
+            <!-- PLAYERS AND GAME ACTIONS -->
+            <!-- ================================= -->
+
+            <div class="layout">
+
+
+                <!-- PLAYER LIST -->
+
+                <section class="panel players">
+
+                    <div class="section-head">
+
+                        <h2>
+                            Players
+                        </h2>
+
+                        <span
+                            id="count"
+                            class="pill"
+                        >
+                            0 / 15
+                        </span>
+
+                    </div>
+
+
+                    <!-- Dynamic Player List -->
+
+                    <div id="playerList"></div>
+
+
+                    <!-- Host Start Button -->
+
+                    <button
+                        type="button"
+                        id="start"
+                        class="primary hidden"
+                        disabled
+                    >
+                        Start Game (2–15 Players)
+                    </button>
+
+                </section>
+
+
+                <!-- ================================= -->
+                <!-- GAME ACTION PANEL -->
+                <!-- ================================= -->
+
+                <section class="panel action-panel">
+
+                    <h2 id="actionTitle">
+                        Waiting Room
+                    </h2>
+
+
+                    <p
+                        id="actionText"
+                        class="muted"
+                    >
+                        Waiting for the host to start
+                        the game.
+                    </p>
+
+
+                    <!-- Voting / Night Actions -->
+
+                    <div id="targetList"></div>
+
+
+                    <!-- Action Confirmation -->
+
+                    <p
+                        id="actionMessage"
+                        class="muted"
+                        aria-live="polite"
+                    ></p>
+
+                </section>
+
+            </div>
+
+
+            <!-- ================================= -->
+            <!-- GAME ACTIVITY LOG -->
+            <!-- ================================= -->
+
+            <section class="panel feed">
+
+                <h2>
+                    Town Bulletin
+                </h2>
+
+                <div
+                    id="log"
+                    aria-live="polite"
+                ></div>
+
+            </section>
+
+
+            <!-- ================================= -->
+            <!-- WINNER ANNOUNCEMENT -->
+            <!-- ================================= -->
+
+            <div
+                id="winner"
+                class="winner hidden"
+                role="status"
+            ></div>
+
+        </section>
+
+
+        <!-- ================================= -->
+        <!-- FOOTER -->
+        <!-- ================================= -->
+
+        <footer>
+
+            MAFIA NIGHT · PLAY FAIR · TRUST NOBODY
+
+        </footer>
+
+    </main>
+
+
+    <!-- ================================= -->
+    <!-- SOCKET.IO CONNECTION -->
+    <!-- ================================= -->
+
+    <script src="/socket.io/socket.io.js"></script>
+
+
+    <!-- ================================= -->
+    <!-- GAME CLIENT LOGIC -->
+    <!-- ================================= -->
+
+    <script src="client.js"></script>
+
+</body>
+
+</html>
