@@ -1,1 +1,1 @@
-{"name":"mafia-night-here-game","version":"3.0.0","private":true,"scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"express":"^4.21.2","socket.io":"^4.8.1"}}
+{"name":"mafia-night-here-game","version":"4.0.0","private":true,"scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"express":"^4.21.2","socket.io":"^4.8.1"}}

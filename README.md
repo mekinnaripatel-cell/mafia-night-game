@@ -1,19 +1,16 @@
-# Mafia Night — HERE-inspired UI v3
+# Mafia Night: HERE-inspired team edition v4
 
-Unofficial company-game concept. No external image/audio hotlinks. HERE-inspired aqua and dark palette; not an approved corporate brand implementation.
+## Rules
+- 2–15 players. 2–7: one Mafia; 8–15: two Mafia.
+- No Detective. Doctor present for 3+ players; 2 players have Mafia + Villager.
+- Night: Mafia jointly select **one** victim and Doctor chooses **one** person to protect. The town sees only whether both actions are complete, not the targets.
+- When both actions complete, the server reveals the outcome. If Doctor protected the victim, no identity is revealed and nobody dies.
+- Night timer: 90 seconds maximum; incomplete actions at timeout result in no Mafia kill if no agreed target.
+- Day: a centered voting dialog opens for living players. Voting lasts the **full 3 minutes**, even if all players have voted. Highest-voted living player is eliminated; tied highest votes cause no elimination. Players can change their votes before time runs out.
+- Private Mafia chat, kill confirmation, optional sounds, mobile-friendly HERE-inspired design.
 
-## What's new
-- Compact responsive lobby and gameplay screen; name and role at upper right.
-- Invite URL includes `?room=CODE&from=INVITER` so the recipient sees who invited them. The inviter name is user-provided and is not independently verified.
-- Clear Join invited room or Create your own room choices.
-- Role emoji, player highlights, action confirmation modal, elimination animation, blood-styled eliminated state, Mafia-victory confetti, optional synthesized audio.
-- Mafia-only private night chat. All living Mafia must choose the same target for one night elimination.
+## Deployment
+Upload all project files to GitHub, preserving public/ directory. On Render, build `npm install`, start `npm start`. Run `npm test`.
 
-## Game rules
-2–15 players. 2–7: one Mafia; 8–15: two Mafia. Detective at 3+, Doctor at 4+. Two-player game is inherently unbalanced.
-
-## Deploy
-Upload all project files to your GitHub repo, preserving `public/`. Render Web Service: Build `npm install`, Start `npm start`. Run `npm test` locally or in CI.
-
-## Limitations
-Rooms are in memory and lost on server restart. No user authentication, moderation, persistent storage, or distributed scaling. Test in browsers with multiple real clients before public launch. Sound is opt-in due to browser autoplay restrictions. Inviter text is not verified.
+## Known limitations
+2-player Mafia is inherently unbalanced. Rooms are stored in memory and lost on server restart. No authentication or moderation. Browser and multi-client integration testing still required. The invitation sender name is supplied by the link and is not verified. HERE-inspired styling is not an official brand approval.
