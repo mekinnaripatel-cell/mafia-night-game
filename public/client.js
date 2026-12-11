@@ -1,84 +1,34 @@
-const socket=io(),$=id=>document.getElementById(id);
-let state=null,session=null,previousPhase=null,soundEnabled=false,audioContext=null;
-function playCue(type){
- if(!soundEnabled)return;
- try{
-  const AC=window.AudioContext||window.webkitAudioContext;
-  if(!AC)return;
-  audioContext ||= new AC();
-  if(audioContext.state==="suspended")audioContext.resume();
-  const now=audioContext.currentTime;
-  const tones=type==="night"?[220,165]:type==="day"?[440,660]:type==="ended"?[523,659,784]:[520];
-  tones.forEach((freq,i)=>{
-    const osc=audioContext.createOscillator(),gain=audioContext.createGain();
-    osc.type="sine";osc.frequency.value=freq;
-    const at=now+i*.17;
-    gain.gain.setValueAtTime(.0001,at);gain.gain.exponentialRampToValueAtTime(.055,at+.025);
-    gain.gain.exponentialRampToValueAtTime(.0001,at+.22);
-    osc.connect(gain);gain.connect(audioContext.destination);osc.start(at);osc.stop(at+.24);
-  });
- }catch(e){console.warn("Sound unavailable",e);}
-}
-$("soundToggle").onclick=()=>{
- soundEnabled=!soundEnabled;
- $("soundToggle").textContent=soundEnabled?"🔊 Sounds on":"🔇 Enable sounds";
- $("soundToggle").setAttribute("aria-pressed",String(soundEnabled));
- if(soundEnabled)playCue("enabled");
-};
-$("mafiaForm").addEventListener("submit",e=>{
- e.preventDefault();const input=$("mafiaInput");
- const text=input.value.trim();if(!text)return;
- socket.emit("mafiaMessage",{text},r=>{if(r?.error)message(r.error);else input.value="";});
-});
-const safe=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-function message(text){$("actionMessage").textContent=text||"";}
-function enter(data){
- if(!data||data.error){$("entryError").textContent=data?.error||"Unable to connect.";return;}
- session={code:data.code,playerId:data.playerId,token:data.token};sessionStorage.setItem("mafiaSession",JSON.stringify(session));
- $("entry").classList.add("hidden");$("game").classList.remove("hidden");
- const url=new URL(location.href);url.searchParams.set("room",data.code);history.replaceState({},"",url);
- $("invite").replaceChildren();const text=document.createElement("span");text.textContent=`Invite link: ${url.href} `;
- const copy=document.createElement("button");copy.type="button";copy.textContent="Copy link";
- copy.onclick=async()=>{try{await navigator.clipboard.writeText(url.href);copy.textContent="Copied!";}catch{copy.textContent="Select the link to copy";}};
- $("invite").append(text,copy);
-}
-$("roomCode").value=new URLSearchParams(location.search).get("room")||"";
-$("create").onclick=()=>socket.emit("createRoom",{name:$("name").value},enter);
-$("join").onclick=()=>socket.emit("joinRoom",{code:$("roomCode").value,name:$("name").value},enter);
-$("start").onclick=()=>socket.emit("startGame",r=>{if(r?.error)message(r.error);});
-try{session=JSON.parse(sessionStorage.getItem("mafiaSession"));}catch{session=null;}
-socket.on("connect",()=>{if(session?.code&&session?.token)socket.emit("resumeRoom",session,r=>{if(r?.error){session=null;sessionStorage.removeItem("mafiaSession");$("entryError").textContent=r.error;}else enter(r);});});
-socket.on("disconnect",()=>message("Connection lost. Reconnecting…"));
-socket.on("state",s=>{if(previousPhase&&previousPhase!==s.phase)playCue(s.phase);previousPhase=s.phase;state=s;render();});
-socket.on("investigation",r=>message(`Private investigation: ${r.name} is ${r.result}.`));
-setInterval(()=>{if(!state?.deadline){$("timer").textContent="--:--";return;}const secs=Math.max(0,Math.ceil((state.deadline-Date.now())/1000));$("timer").textContent=`${String(Math.floor(secs/60)).padStart(2,"0")}:${String(secs%60).padStart(2,"0")}`;},1000);
-function render(){
- if(!state?.me)return;
- const s=state,me=s.me;
- $("roomLabel").textContent=s.code;$("phase").textContent=s.phase.toUpperCase();$("count").textContent=`${s.players.length} / ${s.maxPlayers}`;
- $("start").classList.toggle("hidden",!(s.phase==="lobby"&&me.id===s.hostId));
- $("start").disabled=s.players.length<s.minPlayers||s.players.length>s.maxPlayers||s.players.some(p=>!p.connected);
- $("playerList").innerHTML=s.players.map(p=>`<div class="player ${p.alive?"":"dead"}"><span>${safe(p.name)} ${p.isHost?"★":""} ${p.id===me.id?"(you)":""}</span><small class="${p.connected?"online":"offline"}">${p.alive?(p.connected?"ONLINE":"OFFLINE"):"OUT"}</small></div>`).join("");
- $("roleCard").classList.toggle("hidden",!me.role);
- if(me.role){$("roleName").textContent=me.role;$("roleHint").textContent=({Mafia:"Coordinate with Mafia teammates to eliminate the town.",Detective:"Investigate one player each night.",Doctor:"Protect one player each night, including yourself.",Villager:"Discuss, deduce and vote during the day."})[me.role];$("teamHint").textContent=me.role==="Mafia"?`Mafia teammates: ${s.mafiaTeammates.join(", ")||"None"}`:"";}
- $("actionTitle").textContent=({lobby:"Waiting room",night:"Night phase",day:"Day vote",ended:"Game complete"})[s.phase];
- $("actionText").textContent=s.phase==="lobby"?`Host can start when 2–15 players are connected. ${s.players.length} joined.`:s.phase==="night"?"Special roles: choose a target before the timer ends.":s.phase==="day"?"Discuss and cast your vote before time runs out.":"Thanks for playing!";
- const chatAllowed=me.role==="Mafia"&&me.alive&&s.phase==="night";
- $("mafiaChatPanel").classList.toggle("hidden",!chatAllowed);
- if(chatAllowed){
-   $("mafiaMessages").innerHTML=(s.mafiaChat||[]).map(m=>`<div class="chat-line"><b>${safe(m.name)}</b>: ${safe(m.text)}</div>`).join("");
- }
- $("targetList").replaceChildren();
- if(!me.alive){message("You were eliminated. You can still watch.");}
- else if(s.submitted){message("Choice submitted. You can change it until the phase ends.");}
- else if(s.phase==="lobby"||s.phase==="ended"){message("");}
- else if(s.phase==="night"&&me.role==="Villager"){message("Wait for morning.");}
- else{message("");}
- const canAct=me.alive&&(s.phase==="day"||(s.phase==="night"&&["Mafia","Doctor","Detective"].includes(me.role)));
- if(canAct)for(const p of s.players){if(!p.alive)continue;if(p.id===me.id&&!(s.phase==="night"&&me.role==="Doctor"))continue;if(s.phase==="night"&&me.role==="Mafia"&&(p.id===me.id||s.mafiaIds.includes(p.id)))continue;
- const b=document.createElement("button");b.type="button";b.className="target";b.textContent=p.name;
- b.onclick=()=>socket.emit(s.phase==="day"?"dayVote":"nightAction",{targetId:p.id},r=>message(r?.error||"Choice submitted."));$("targetList").append(b);
- }
- $("log").innerHTML=s.log.slice().reverse().map(e=>`<div class="event"><time>${new Date(e.at).toLocaleTimeString()}</time>${safe(e.message)}</div>`).join("");
- $("winner").classList.toggle("hidden",!s.winner);if(s.winner)$("winner").textContent=`${s.winner} win!`;
+const socket=io(),$=id=>document.getElementById(id),params=new URLSearchParams(location.search);
+let state=null,session=null,soundOn=false,audio=null,lastSeq=null,pending=null,roomCode=params.get('room')||'',inviter=(params.get('from')||'').slice(0,20);
+const emoji={Mafia:'🕴️',Detective:'🕵️',Doctor:'🩺',Villager:'🏘️'};
+const hint={Mafia:'Discuss privately and agree on one target. At most one elimination per night.',Detective:'Investigate one player each night.',Doctor:'Protect one player each night, including yourself.',Villager:'Discuss and vote to find the Mafia.'};
+const safe=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function note(s){$('actionMessage').textContent=s||'';}
+function inviteUrl(){const url=new URL(location.href);url.searchParams.set('room',state?.code||session?.code||roomCode);url.searchParams.set('from',state?.me?.name||$('name').value||'A teammate');return url.href;}
+function enter(res){if(!res||res.error){$('entryError').textContent=res?.error||'Unable to join room';return;}session={code:res.code,id:res.id,token:res.token};sessionStorage.setItem('mafiaSession',JSON.stringify(session));$('entry').classList.add('hidden');$('game').classList.remove('hidden');$('identity').classList.remove('hidden');const u=new URL(location.href);u.searchParams.set('room',res.code);u.searchParams.delete('from');history.replaceState({},'',u);}
+if(roomCode){$('roomCode').value=roomCode.toUpperCase();$('inviteNotice').classList.remove('hidden');$('join').classList.remove('hidden');$('entryTitle').textContent='Your invitation is ready';$('inviterText').textContent=inviter?`${inviter} invited you to play`:'You have been invited to play';$('invitedCode').textContent=`Room ${roomCode.toUpperCase()}`;$('manualJoin').classList.add('hidden');$('createDivider').textContent='OR START FRESH';}
+$('create').onclick=()=>socket.emit('createRoom',{name:$('name').value},enter);
+$('join').onclick=()=>socket.emit('joinRoom',{code:roomCode,name:$('name').value},enter);
+$('joinManual').onclick=()=>socket.emit('joinRoom',{code:$('roomCode').value,name:$('name').value},enter);
+$('start').onclick=()=>socket.emit('startGame',r=>{if(r?.error)note(r.error);});
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(inviteUrl());$('copy').textContent='✓ Link copied';setTimeout(()=>$('copy').textContent='🔗 Copy invite',2000);}catch{window.prompt('Copy this invitation link:',inviteUrl());}};
+$('mafiaForm').addEventListener('submit',e=>{e.preventDefault();const input=$('mafiaInput'),text=input.value.trim();if(text)socket.emit('mafiaMessage',{text},r=>{if(r?.error)note(r.error);else input.value='';});});
+try{session=JSON.parse(sessionStorage.getItem('mafiaSession'));}catch{session=null;}
+socket.on('connect',()=>{if(session?.token)socket.emit('resumeRoom',session,r=>{if(r?.error){session=null;sessionStorage.removeItem('mafiaSession');$('entryError').textContent=r.error;}else enter(r);});});
+socket.on('disconnect',()=>note('Connection lost. Trying to reconnect…'));
+socket.on('investigation',r=>note(`🔎 Investigation: ${r.name} is ${r.result}. Keep this secret.`));
+$('sound').onclick=()=>{soundOn=!soundOn;$('sound').textContent=soundOn?'🔊':'🔇';$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn)tone('on');};
+function tone(kind){if(!soundOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();if(audio.state==='suspended')audio.resume();const seq=kind==='kill'?[160,110,70]:kind==='sad'?[350,260,180]:kind==='win'?[523,659,784,1046]:kind==='laugh'?[180,240,165,230]:kind==='night'?[220,170]:kind==='day'?[450,660]:[520];seq.forEach((hz,i)=>{const osc=audio.createOscillator(),g=audio.createGain(),at=audio.currentTime+i*.14;osc.type=kind==='laugh'?'sawtooth':'sine';osc.frequency.value=hz;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.07,at+.015);g.gain.exponentialRampToValueAtTime(.0001,at+.18);osc.connect(g);g.connect(audio.destination);osc.start(at);osc.stop(at+.2);});}catch{}}
+function effect(text,red=false,confetti=false){const root=$('effects');if(red){const flash=document.createElement('div');flash.className='flash';root.append(flash);setTimeout(()=>flash.remove(),900);}const banner=document.createElement('div');banner.className='effect-text';banner.textContent=text;root.append(banner);setTimeout(()=>banner.remove(),2600);if(confetti&&!matchMedia('(prefers-reduced-motion: reduce)').matches){for(let i=0;i<55;i++){const piece=document.createElement('i');piece.className='confetti';piece.style.left=`${Math.random()*100}%`;piece.style.background=['#1ee3d1','#ffd35a','#f35c7a','#6daef8'][i%4];piece.style.animationDelay=`${Math.random()*.45}s`;root.append(piece);setTimeout(()=>piece.remove(),3100);}}}
+function processEvents(s){const logs=s.log||[];if(lastSeq===null){lastSeq=logs.at(-1)?.seq??0;return;}const fresh=logs.filter(e=>e.seq>lastSeq);lastSeq=Math.max(lastSeq,logs.at(-1)?.seq??lastSeq);for(const e of fresh){if(e.event==='elimination'){const mafiaCelebrates=s.me.role==='Mafia'&&e.message.includes('Villager');effect('🩸 '+e.message,true,mafiaCelebrates);tone('kill');setTimeout(()=>tone(mafiaCelebrates?'laugh':'sad'),400);}else if(e.event==='win'){effect((s.winner==='Mafia'?'😈 ':'🎉 ')+e.message,false,true);tone(s.winner==='Mafia'?'laugh':'win');}}}
+socket.on('state',s=>{const oldPhase=state?.phase;processEvents(s);state=s;render();if(oldPhase&&oldPhase!==s.phase&&s.phase!=='ended')tone(s.phase);});
+setInterval(()=>{const secs=state?.deadline?Math.max(0,Math.ceil((state.deadline-Date.now())/1000)):null;$('timer').textContent=secs===null?'--:--':`${String(Math.floor(secs/60)).padStart(2,'0')}:${String(secs%60).padStart(2,'0')}`;},500);
+function ask(target){if(!state)return;const mafia=state.phase==='night'&&state.me.role==='Mafia',doctor=state.phase==='night'&&state.me.role==='Doctor',detective=state.phase==='night'&&state.me.role==='Detective';const verb=mafia?'kill':doctor?'protect':detective?'investigate':'vote to eliminate';$('confirmIcon').textContent=mafia?'🔪':doctor?'🩺':detective?'🔎':'🗳️';$('confirmTitle').textContent=mafia?'Confirm Mafia target':'Confirm your choice';$('confirmText').textContent=`Are you sure you want to ${verb} ${target.name}?`;pending={id:target.id,phase:state.phase};$('confirmDialog').showModal();}
+$('cancelAction').onclick=()=>$('confirmDialog').close();
+$('approveAction').onclick=()=>{if(!pending||!state||pending.phase!==state.phase){$('confirmDialog').close();note('Phase changed. Please select again.');return;}const {id,phase}=pending;pending=null;$('confirmDialog').close();socket.emit(phase==='day'?'dayVote':'nightAction',{targetId:id},r=>note(r?.error||'✓ Choice submitted. Awaiting resolution.'));};
+function render(){const s=state;if(!s?.me)return;const me=s.me;const role=me.role,icon=emoji[role]||'🙂';$('myName').textContent=me.name;$('myRole').textContent=role||'Waiting for role';$('avatar').textContent=icon;$('identity').classList.remove('hidden');$('roomLabel').textContent=s.code;$('count').textContent=`${s.players.length} / ${s.maxPlayers}`;$('phase').textContent=s.phase.toUpperCase();$('headerPhase').textContent=s.phase.toUpperCase();$('roleBadge').textContent=role?`${icon} ${role}`:'🎭 Role pending';$('roleDetail').classList.toggle('hidden',!role);$('roleDetail').textContent=hint[role]||'';$('start').classList.toggle('hidden',!(s.phase==='lobby'&&me.id===s.hostId));$('start').disabled=s.players.length<s.minPlayers||s.players.some(p=>!p.connected);$('actionTitle').textContent={lobby:'Waiting for teammates',night:'🌙 Night actions',day:'☀️ Day vote',ended:'🏁 Game over'}[s.phase];$('actionText').textContent=s.phase==='lobby'?`${s.players.length} joined. Host can start with 2–15 players.`:s.phase==='night'?'Choose carefully. Mafia must agree on one target.':s.phase==='day'?'Discuss and choose who to eliminate.':'Game finished.';
+$('playerList').innerHTML=s.players.map(p=>`<div class="player ${p.id===me.id?'self':''} ${p.alive?'':'dead'}"><span>${p.alive?'👤':'🩸'} <b>${safe(p.name)}</b> ${p.id===me.id?'(YOU)':''} ${p.isHost?'⭐':''}</span><small>${p.alive?(p.connected?'● ONLINE':'○ OFFLINE'):'ELIMINATED'}</small></div>`).join('');
+$('targetList').replaceChildren();const canAct=me.alive&&(s.phase==='day'||(s.phase==='night'&&['Mafia','Doctor','Detective'].includes(role)));if(canAct){for(const p of s.players){if(!p.alive)continue;if(p.id===me.id&&!(s.phase==='night'&&role==='Doctor'))continue;if(s.phase==='night'&&role==='Mafia'&&s.mafiaIds.includes(p.id))continue;const b=document.createElement('button');b.type='button';b.className='target'+(s.phase==='night'&&role==='Mafia'?' danger-target':'');const face=document.createElement('span');face.className='face';face.textContent=s.phase==='night'&&role==='Mafia'?'🎯':'👤';const name=document.createElement('span');name.textContent=p.name;b.append(face,name);b.onclick=()=>ask(p);$('targetList').append(b);}}
+if(!me.alive)note('You have been eliminated. You can still observe.');else if(s.submitted)note('✓ Choice submitted. You can change it before the phase ends.');else if(s.phase==='lobby'||s.phase==='ended')note('');
+const chat=role==='Mafia'&&me.alive&&s.phase==='night';$('mafiaPanel').classList.toggle('hidden',!chat);if(chat)$('mafiaMessages').innerHTML=s.mafiaChat.map(m=>`<div class="chat-line"><b>${safe(m.name)}:</b> ${safe(m.text)}</div>`).join('');$('log').innerHTML=s.log.slice().reverse().map(e=>`<div class="event"><time>${new Date(e.at).toLocaleTimeString()}</time>${safe(e.message)}</div>`).join('');$('winner').classList.toggle('hidden',!s.winner);if(s.winner)$('winner').textContent=`${s.winner} win!`;
 }
