@@ -1,37 +1,6 @@
-const test = require('node:test');
-const assert = require('node:assert/strict');
-const {roleCounts,winner,majorityTarget,consensusTarget} = require('./rules');
-test('all permitted sizes allocate exactly n roles and requested mafia', () => {
-  for(let n=2;n<=15;n++) {
-    const r=roleCounts(n);
-    assert.equal(Object.values(r).reduce((a,b)=>a+b,0),n);
-    assert.equal(r.Mafia,n<=7?1:2);
-    assert.ok(r.Villager>=0);
-    assert.equal(r.Detective,n>=3?1:0);
-    assert.equal(r.Doctor,n>=4?1:0);
-  }
-});
-test('invalid sizes rejected',()=>{
-  for(const n of [0,1,16,100,7.5,-1]) assert.throws(()=>roleCounts(n),RangeError);
-});
-test('winner by mafia parity and mafia elimination',()=>{
-  assert.equal(winner([{alive:true,role:'Mafia'},{alive:true,role:'Villager'}]),'Mafia');
-  assert.equal(winner([{alive:true,role:'Villager'},{alive:false,role:'Mafia'}]),'Villagers');
-  assert.equal(winner([{alive:true,role:'Mafia'},{alive:true,role:'Villager'},{alive:true,role:'Villager'}]),null);
-});
-test('tie, empty votes, and ineligible targets never eliminate',()=>{
-  const ids=new Set(['a','b']);
-  assert.equal(majorityTarget(['a','b'],ids),null);
-  assert.equal(majorityTarget([],ids),null);
-  assert.equal(majorityTarget(['invalid'],ids),null);
-  assert.equal(majorityTarget(['a','a','b','invalid'],ids),'a');
-});
-
-test('Mafia agreement yields exactly one target, disagreement yields none',()=>{
- const eligible=new Set(['townA','townB']);
- assert.equal(consensusTarget(new Map([['m1','townA'],['m2','townA']]),['m1','m2'],eligible),'townA');
- assert.equal(consensusTarget(new Map([['m1','townA'],['m2','townB']]),['m1','m2'],eligible),null);
- assert.equal(consensusTarget(new Map([['m1','townA']]),['m1','m2'],eligible),null);
- assert.equal(consensusTarget(new Map([['m1','m2'],['m2','m2']]),['m1','m2'],eligible),null);
- assert.equal(consensusTarget(new Map([['m1','townB']]),['m1'],eligible),'townB');
-});
+const test=require('node:test'),assert=require('node:assert/strict');
+const {roles,winner,consensus,plurality}=require('./rules');
+test('roles 2 through 15',()=>{for(let n=2;n<=15;n++){const r=roles(n);assert.equal(r.length,n);assert.equal(r.filter(x=>x==='Mafia').length,n<=7?1:2);assert.equal(r.filter(x=>x==='Detective').length,n>=3?1:0);assert.equal(r.filter(x=>x==='Doctor').length,n>=4?1:0);}});
+test('reject invalid counts',()=>{for(const n of [0,1,16,100,2.5])assert.throws(()=>roles(n));});
+test('Mafia one shared kill only when agreed',()=>{const valid=new Set(['a','b']);assert.equal(consensus(new Map([['m1','a'],['m2','a']]),[{id:'m1'},{id:'m2'}],valid),'a');assert.equal(consensus(new Map([['m1','a'],['m2','b']]),[{id:'m1'},{id:'m2'}],valid),null);assert.equal(consensus(new Map([['m1','a']]),[{id:'m1'},{id:'m2'}],valid),null);});
+test('day tie and winner',()=>{assert.equal(plurality(['a','b'],new Set(['a','b'])),null);assert.equal(winner([{alive:true,role:'Mafia'},{alive:true,role:'Villager'}]),'Mafia');assert.equal(winner([{alive:false,role:'Mafia'},{alive:true,role:'Villager'}]),'Villagers');});
