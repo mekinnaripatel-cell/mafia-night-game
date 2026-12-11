@@ -1,1 +1,1 @@
-{"name":"here-corporate-gamehub","version":"1.0.0","private":true,"scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"express":"^4.21.2","socket.io":"^4.8.1"}}
+{"name":"here-team-games","version":"1.0.0","private":true,"scripts":{"start":"node server.js","test":"node --test"},"dependencies":{"express":"^4.21.2","socket.io":"^4.8.1"}}

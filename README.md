@@ -1,35 +1,28 @@
-# HERE-inspired Corporate Game Hub
+# HERE Team Games: complete project
 
-Two multiplayer games on one Node.js/Express/Socket.IO server.
+Two Socket.IO browser games on **one Render Web Service**.
 
-- `/` — game selector
-- `/mafia` — Mafia Night (2–15 players)
-- `/imposter` — Find the Imposter (3–15 players)
+- `/` and `/games`: game selection
+- `/games/mafia`: Mafia Night (2–15 players)
+- `/games/find-the-imposter`: Find the Imposter (3–15 players)
 
 ## Find the Imposter
-- 300 corporate word pairs across 20 categories, server-side random selection without repeating a pair until all 300 are used.
-- Host chooses 1 or 2 Imposters and clue/discussion/vote timers (30–300 seconds; UI presets 60–180).
-- Server assigns private role/word, with reveal/hide button.
-- Sequential timed clue turns. One clue per player, with whole-word leak check. A missed turn is skipped.
-- Group chat, anonymous voting, no self-voting, one vote each, one tie-breaker followed by no elimination if still tied.
-- Caught Imposter gets a 20-second guess; correct answer wins immediately. With two Imposters, an incorrect guess eliminates the caught Imposter and play continues if another remains.
-- Winner screen reveals both words, Imposter identities and vote outcomes; Play Again and Return to Lobby.
-- Refresh reconnection uses a per-player session token stored in sessionStorage.
+- 300 fun, easy-to-explain word pairs across 20 categories, suitable for international English-speaking groups.
+- Secret word and role privately sent to each player.
+- **No typed clues or group chat**. Players discuss verbally while a configurable timer runs.
+- Anonymous one-vote-per-person voting; one tie-break round, then no elimination if still tied.
+- Caught Imposter gets a 20-second guess. Correct guess wins; incorrect guess eliminates the Imposter and continues if another remains.
+- Play Again uses a different word pair until the pool is exhausted.
 
 ## Mafia Night
-- 2–15 players; 1 Mafia for 2–7, 2 Mafia for 8–15, Doctor at 3+.
-- Mafia chat, one agreed kill per night, Doctor protection, three-minute town vote, victory checks.
+- 2–15 players; 1 Mafia for 2–7, 2 for 8–15; Doctor for 3+.
+- Private Mafia chat, at most one agreed Mafia kill per night, Doctor protection, town voting.
 
-## Local setup
-```
-npm install
-npm test
-npm start
-```
-Open http://localhost:3000.
+## Install / Deploy
+1. Extract this ZIP.
+2. Upload **the contents of the `here-team-games` folder** to your GitHub repository root, keeping `public/` intact. Remove outdated root-level files as needed.
+3. Render Web Service: Root Directory blank; Build `npm install`; Start `npm start`.
+4. Run `npm test` locally or in CI.
 
-## Deploy on Render
-Connect your GitHub repository as a Node Web Service. Root directory blank; build command `npm install`; start command `npm start`. Do not deploy as a Static Site. The one Render URL serves all three paths.
-
-## Testing and limitations
-Node syntax checks and logic unit tests pass. Real Socket.IO browser integration and load testing are **not completed** in this package. Rooms and chat are in process memory; Render restarts erase games. Only one server instance is supported without a shared Socket.IO adapter and persistent storage. A 3-player game with 2 Imposters is permitted but strategically unbalanced. Names and invite sender labels are unverified. Fullscreen and sound depend on browser permissions. The clue filter blocks the exact secret word, not synonyms, obfuscations or every spelling variant. Public chat has no moderation or rate limiting. No official HERE branding approval is implied.
+## Known limitations
+Rooms are in memory and will be lost on Render restart. No authentication or chat moderation. This version has passed syntax and logic tests but **has not been end-to-end tested with live Socket.IO clients**. 2-player Mafia and 3-player/2-Imposter games are unbalanced. The invitation sender name is supplied by the link and is not verified. HERE-inspired theme is unofficial. The Render hostname itself is not changed by route updates.
